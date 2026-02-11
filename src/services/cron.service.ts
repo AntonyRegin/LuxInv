@@ -7,25 +7,30 @@ const reservationService = new ReservationService();
 export const startCronJobs = () => {
     // Run every 5 seconds
     cron.schedule(CRON_SCHEDULES.EVERY_5_SECONDS, async () => {
-        // console.log('Running stale reservation cleanup...'); // Verbose logging off
+        // Process pending reservations
+        // console.log('Running pending reservation processing...');
 
-        // 5 seconds ago
-        const expirationThreshold = new Date(Date.now() - TIME_CONSTANTS.FIVE_SECONDS_MS);
+        // Process reservations immediately (or give them a small buffer, e.g. 1 second)
+        // Using +10s buffer to safely include all recent pending reservations
+        const processingThreshold = new Date(Date.now() + 10000); 
 
         try {
-            // Find stale reservations
-            const staleReservations = await reservationService.findStaleReservations(expirationThreshold);
+            // Find pending reservations (reusing findStaleReservations as it finds pending < date)
+            const pendingReservations = await reservationService.findStaleReservations(processingThreshold);
 
-            if (staleReservations.length === 0) return;
+            // console.log(`[Cron] Checking pending... Found: ${pendingReservations.length}`);
 
-            console.log(`Found ${staleReservations.length} stale reservations. Recovering...`);
+            if (pendingReservations.length === 0) return;
 
-            for (const reservation of staleReservations) {
+            console.log(`[Cron] Found ${pendingReservations.length} pending reservations. Processing...`);
+
+            for (const reservation of pendingReservations) {
                 try {
-                    await reservationService.expireReservation(reservation.id, reservation.inventoryId, reservation.quantity);
-                    console.log(`Recovered reservation ${reservation.id}`);
+                    // Attempt to complete the reservation (simulate payment)
+                    const result = await reservationService.completeReservation(reservation.id);
+                    console.log(`Processed reservation ${reservation.id}: ${result.status}`);
                 } catch (innerError) {
-                    console.error(`Failed to recover reservation ${reservation.id}`, innerError);
+                    console.error(`Failed to process reservation ${reservation.id}`, innerError);
                 }
             }
         } catch (error) {

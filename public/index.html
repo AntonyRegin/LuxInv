@@ -1,365 +1,895 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Luxe Inventory</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366f1'><path d='M13 10V3L4 14h7v7l9-11h-7z'/></svg>">
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366f1'><path d='M13 10V3L4 14h7v7l9-11h-7z'/></svg>"
+    />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' };
+      tailwind.config = { darkMode: "class" };
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
-        :root {
-            --bg-primary: #f8fafc;
-            --bg-secondary: #ffffff;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --border-color: #e2e8f0;
-            --nav-bg: rgba(255,255,255,0.85);
-            --toast-success: #22c55e;
-            --toast-error: #ef4444;
-            --toast-info: #6366f1;
+      :root {
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border-color: #e2e8f0;
+        --nav-bg: rgba(255, 255, 255, 0.85);
+        --toast-success: #22c55e;
+        --toast-error: #ef4444;
+        --toast-info: #6366f1;
+      }
+      .dark {
+        --bg-primary: #0f172a;
+        --bg-secondary: #1e293b;
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --border-color: #334155;
+        --nav-bg: rgba(15, 23, 42, 0.9);
+      }
+      body {
+        font-family: "Outfit", sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        transition:
+          background 0.3s,
+          color 0.3s;
+      }
+      .glass {
+        background: var(--nav-bg);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--border-color);
+      }
+      .glass-dark {
+        background: rgba(17, 24, 39, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .page-view {
+        opacity: 0;
+        transition: opacity 0.2s ease-out;
+      }
+      .page-view.page-visible {
+        opacity: 1;
+      }
+      .card-hover {
+        transition:
+          box-shadow 0.2s,
+          transform 0.2s;
+      }
+      .card-hover:hover {
+        box-shadow:
+          0 10px 25px -5px rgba(0, 0, 0, 0.1),
+          0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+      .focus-ring:focus-visible {
+        outline: 2px solid #6366f1;
+        outline-offset: 2px;
+      }
+      #admin-log-container {
+        min-height: 12rem;
+        max-height: 32rem;
+        resize: vertical;
+        overflow: auto;
+      }
+      @media (max-width: 767px) {
+        .table-desktop {
+          display: none;
         }
-        .dark {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --border-color: #334155;
-            --nav-bg: rgba(15,23,42,0.9);
+        .table-mobile {
+          display: block;
         }
-        body {
-            font-family: 'Outfit', sans-serif;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            transition: background 0.3s, color 0.3s;
+      }
+      @media (min-width: 768px) {
+        .table-desktop {
+          display: table;
         }
-        .glass {
-            background: var(--nav-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--border-color);
+        .table-mobile {
+          display: none;
         }
-        .glass-dark {
-            background: rgba(17, 24, 39, 0.8);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .skeleton {
+        background: linear-gradient(
+          90deg,
+          var(--border-color) 25%,
+          #cbd5e1 50%,
+          var(--border-color) 75%
+        );
+        background-size: 200% 100%;
+        animation: skeleton 1.2s ease-in-out infinite;
+      }
+      .dark .skeleton {
+        background: linear-gradient(
+          90deg,
+          #334155 25%,
+          #475569 50%,
+          #334155 75%
+        );
+        background-size: 200% 100%;
+      }
+      @keyframes skeleton {
+        0% {
+          background-position: 200% 0;
         }
-        .page-view {
-            opacity: 0;
-            transition: opacity 0.2s ease-out;
+        100% {
+          background-position: -200% 0;
         }
-        .page-view.page-visible {
-            opacity: 1;
-        }
-        .card-hover {
-            transition: box-shadow 0.2s, transform 0.2s;
-        }
-        .card-hover:hover {
-            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
-            transform: translateY(-2px);
-        }
-        .focus-ring:focus-visible {
-            outline: 2px solid #6366f1;
-            outline-offset: 2px;
-        }
-        #admin-log-container {
-            min-height: 12rem;
-            max-height: 32rem;
-            resize: vertical;
-            overflow: auto;
-        }
-        @media (max-width: 767px) {
-            .table-desktop { display: none; }
-            .table-mobile { display: block; }
-        }
-        @media (min-width: 768px) {
-            .table-desktop { display: table; }
-            .table-mobile { display: none; }
-        }
-        .skeleton { background: linear-gradient(90deg, var(--border-color) 25%, #cbd5e1 50%, var(--border-color) 75%); background-size: 200% 100%; animation: skeleton 1.2s ease-in-out infinite; }
-        .dark .skeleton { background: linear-gradient(90deg, #334155 25%, #475569 50%, #334155 75%); background-size: 200% 100%; }
-        @keyframes skeleton { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+      }
+      .dark ::-webkit-scrollbar-thumb {
+        background: #475569;
+      }
     </style>
-</head>
+  </head>
 
-<body class="min-h-screen">
-
+  <body class="min-h-screen">
     <!-- Toast (type set by JS: success / error / info) -->
-    <div id="toast" class="fixed top-4 right-4 z-50 transform transition-all duration-300 translate-x-full opacity-0" role="alert">
-        <div id="toast-box" class="shadow-xl rounded-lg px-4 py-3 flex items-center gap-3 border-l-4">
-            <span id="toast-icon" aria-hidden="true"></span>
-            <p id="toast-msg" class="font-medium text-sm">Notification</p>
-        </div>
+    <div
+      id="toast"
+      class="fixed top-4 right-4 z-50 transform transition-all duration-300 translate-x-full opacity-0"
+      role="alert"
+    >
+      <div
+        id="toast-box"
+        class="shadow-xl rounded-lg px-4 py-3 flex items-center gap-3 border-l-4"
+      >
+        <span id="toast-icon" aria-hidden="true"></span>
+        <p id="toast-msg" class="font-medium text-sm">Notification</p>
+      </div>
     </div>
 
     <!-- Auth View -->
-    <div id="view-auth" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 to-indigo-50 dark:from-slate-900 dark:to-indigo-950">
-        <div class="glass bg-white/60 dark:bg-slate-800/60 p-8 rounded-2xl shadow-2xl w-full max-w-md text-center transform transition-all hover:scale-[1.01]">
-            <div class="flex justify-end mb-2"><button type="button" id="auth-dark-mode-toggle" class="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 focus-ring" aria-label="Toggle dark mode"><span class="auth-dark-icon-sun hidden dark:inline"><svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/></svg></span><span class="auth-dark-icon-moon inline dark:hidden"><svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg></span></button></div>
-            <div class="mb-6">
-                <div class="w-16 h-16 bg-indigo-600 rounded-xl mx-auto flex items-center justify-center shadow-lg mb-4">
-                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                </div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Welcome Back</h1>
-                <p class="text-gray-500 dark:text-slate-400 text-sm">Enter your email to access the reservation system.</p>
-            </div>
-            <form id="login-form" class="space-y-4">
-                <input type="email" id="email" placeholder="user1@example.com" required
-                    class="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all focus-ring"
-                    aria-label="Email address">
-                <div class="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-slate-400 justify-center mt-4">
-                    <button type="button" class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring" onclick="document.getElementById('email').value='admin@ecommerce.com'" aria-label="Fill admin email">Admin</button>
-                    <button type="button" class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring" onclick="document.getElementById('email').value='user1@example.com'" aria-label="Fill user 1 email">User 1</button>
-                    <button type="button" class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring" onclick="document.getElementById('email').value='user2@example.com'" aria-label="Fill user 2 email">User 2</button>
-                </div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg shadow-lg hover:shadow-indigo-500/30 transition-all transform active:scale-95 focus-ring">
-                    Sign In
-                </button>
-            </form>
+    <div
+      id="view-auth"
+      class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 to-indigo-50 dark:from-slate-900 dark:to-indigo-950"
+    >
+      <div
+        class="glass bg-white/60 dark:bg-slate-800/60 p-8 rounded-2xl shadow-2xl w-full max-w-md text-center transform transition-all hover:scale-[1.01]"
+      >
+        <div class="flex justify-end mb-2">
+          <button
+            type="button"
+            id="auth-dark-mode-toggle"
+            class="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 focus-ring"
+            aria-label="Toggle dark mode"
+          >
+            <span class="auth-dark-icon-sun hidden dark:inline"
+              ><svg
+                class="w-5 h-5 text-amber-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+                /></svg></span
+            ><span class="auth-dark-icon-moon inline dark:hidden"
+              ><svg
+                class="w-5 h-5 text-gray-500"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"
+                /></svg
+            ></span>
+          </button>
         </div>
+        <div class="mb-6">
+          <div
+            class="w-16 h-16 bg-indigo-600 rounded-xl mx-auto flex items-center justify-center shadow-lg mb-4"
+          >
+            <svg
+              class="w-8 h-8 text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+              />
+            </svg>
+          </div>
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            Welcome Back
+          </h1>
+          <p class="text-gray-500 dark:text-slate-400 text-sm">
+            Enter your email to access the reservation system.
+          </p>
+        </div>
+        <form id="login-form" class="space-y-4">
+          <input
+            type="email"
+            id="email"
+            placeholder="user1@example.com"
+            required
+            class="w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all focus-ring"
+            aria-label="Email address"
+          />
+          <div
+            class="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-slate-400 justify-center mt-4"
+          >
+            <button
+              type="button"
+              class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring"
+              onclick="
+                document.getElementById('email').value = 'admin@ecommerce.com'
+              "
+              aria-label="Fill admin email"
+            >
+              Admin
+            </button>
+            <button
+              type="button"
+              class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring"
+              onclick="
+                document.getElementById('email').value = 'user1@example.com'
+              "
+              aria-label="Fill user 1 email"
+            >
+              User 1
+            </button>
+            <button
+              type="button"
+              class="bg-gray-100 dark:bg-slate-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 px-3 py-1 rounded-full transition-colors focus-ring"
+              onclick="
+                document.getElementById('email').value = 'user2@example.com'
+              "
+              aria-label="Fill user 2 email"
+            >
+              User 2
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg shadow-lg hover:shadow-indigo-500/30 transition-all transform active:scale-95 focus-ring"
+          >
+            Sign In
+          </button>
+        </form>
+      </div>
     </div>
 
     <!-- Main App -->
     <div id="view-app" class="hidden min-h-screen flex flex-col">
-
-        <!-- Navbar -->
-        <nav class="glass sticky top-0 z-40 px-4 md:px-6 py-4 flex justify-between items-center shadow-sm dark:border-slate-700">
-            <div class="flex items-center gap-3">
-                <button id="nav-mobile-toggle" type="button" class="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 focus-ring" aria-label="Open menu" aria-expanded="false">
-                    <svg class="w-6 h-6 text-gray-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
-                <a href="#" onclick="event.preventDefault(); router('inventory')" class="flex items-center gap-3 focus-ring rounded-lg">
-                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    </div>
-                    <div>
-                        <span class="font-bold text-xl tracking-tight text-gray-900 dark:text-white block">LuxeInv</span>
-                        <span class="text-[10px] text-gray-500 dark:text-slate-400 hidden sm:block">Premium reservations</span>
-                    </div>
-                </a>
+      <!-- Navbar -->
+      <nav
+        class="glass sticky top-0 z-40 px-4 md:px-6 py-4 flex justify-between items-center shadow-sm dark:border-slate-700"
+      >
+        <div class="flex items-center gap-3">
+          <button
+            id="nav-mobile-toggle"
+            type="button"
+            class="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 focus-ring"
+            aria-label="Open menu"
+            aria-expanded="false"
+          >
+            <svg
+              class="w-6 h-6 text-gray-600 dark:text-slate-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+          <a
+            href="#"
+            onclick="
+              event.preventDefault();
+              router('inventory');
+            "
+            class="flex items-center gap-3 focus-ring rounded-lg"
+          >
+            <div
+              class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0"
+            >
+              <svg
+                class="w-5 h-5 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
             </div>
-
-            <div class="flex items-center gap-2 md:gap-6">
-                <div id="nav-user-links" class="hidden md:flex gap-1 bg-gray-100 dark:bg-slate-700 p-1 rounded-lg">
-                    <button type="button" onclick="closeMobileMenu(); router('inventory')" class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring" data-target="inventory">Inventory</button>
-                    <button type="button" onclick="closeMobileMenu(); router('wishlist')" class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring" data-target="wishlist"><span id="nav-wishlist-label">Wishlist</span></button>
-                    <button type="button" onclick="closeMobileMenu(); router('reservations')" class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring" data-target="reservations">My Orders</button>
-                    <button type="button" onclick="closeMobileMenu(); router('logs')" class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring" data-target="logs">Activity Log</button>
-                </div>
-                <div id="nav-admin-links" class="hidden gap-1 bg-gray-900 p-1 rounded-lg">
-                    <button type="button" onclick="closeMobileMenu(); router('admin')" class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-400 hover:text-white data-[active=true]:bg-gray-800 data-[active=true]:text-white data-[active=true]:shadow-sm focus-ring" data-target="admin">Admin Dashboard</button>
-                </div>
-                <button id="dark-mode-toggle" type="button" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 focus-ring" aria-label="Toggle dark mode">
-                    <span id="dark-mode-icon-light" class="hidden dark:block"><svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/></svg></span>
-                    <span id="dark-mode-icon-dark" class="block dark:hidden"><svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg></span>
-                </button>
-                <div class="flex items-center gap-3 border-l border-gray-200 dark:border-slate-600 pl-4 md:pl-6">
-                    <div class="text-right hidden sm:block">
-                        <p id="user-email" class="text-xs font-semibold text-gray-900 dark:text-white">User</p>
-                        <p id="user-role" class="text-[10px] text-gray-500 dark:text-slate-400 uppercase tracking-wider">Member</p>
-                    </div>
-                    <button type="button" onclick="logout()" class="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 rounded-lg transition-colors focus-ring" aria-label="Log out">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    </button>
-                </div>
+            <div>
+              <span
+                class="font-bold text-xl tracking-tight text-gray-900 dark:text-white block"
+                >LuxeInv</span
+              >
+              <span
+                class="text-[10px] text-gray-500 dark:text-slate-400 hidden sm:block"
+                >Premium reservations</span
+              >
             </div>
-        </nav>
-
-        <!-- Mobile menu overlay -->
-        <div id="mobile-menu-overlay" class="fixed inset-0 z-30 bg-black/50 opacity-0 pointer-events-none transition-opacity md:hidden" aria-hidden="true"></div>
-        <div id="mobile-menu" class="fixed top-0 left-0 z-40 w-64 h-full bg-white dark:bg-slate-800 shadow-xl transform -translate-x-full transition-transform duration-200 md:hidden">
-            <div class="pt-20 px-4 space-y-1" id="mobile-menu-links"></div>
+          </a>
         </div>
 
-        <!-- Content -->
-        <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
-
-            <!-- Inventory -->
-            <div id="page-inventory" class="page-view hidden space-y-6">
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Premium Stock</h2>
-                        <p class="text-gray-500 dark:text-slate-400">Real-time availability for high-demand items.</p>
-                    </div>
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <div class="flex-1 min-w-[140px] relative">
-                            <input type="search" id="inventory-search" placeholder="Search products..." aria-label="Search inventory"
-                                class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 outline-none focus-ring">
-                            <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </div>
-                        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-slate-400">
-                            <input type="checkbox" id="filter-in-stock" class="rounded border-gray-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500 focus-ring">
-                            <span>In stock only</span>
-                        </label>
-                        <span class="text-sm text-indigo-600 dark:text-indigo-400 animate-pulse">● Live</span>
-                    </div>
-                </div>
-                <div id="inventory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Cards or skeletons -->
-                </div>
-                <div id="inventory-loading" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Skeleton cards injected by JS -->
-                </div>
-                <div id="inventory-empty-search" class="hidden text-center py-12">
-                    <p class="text-gray-500 dark:text-slate-400">No products match your search.</p>
-                    <button type="button" onclick="document.getElementById('inventory-search').value=''; document.getElementById('filter-in-stock').checked=false; renderInventory();" class="mt-2 text-indigo-600 dark:text-indigo-400 font-medium focus-ring">Clear filters</button>
-                </div>
+        <div class="flex items-center gap-2 md:gap-6">
+          <div
+            id="nav-user-links"
+            class="hidden md:flex gap-1 bg-gray-100 dark:bg-slate-700 p-1 rounded-lg"
+          >
+            <button
+              type="button"
+              onclick="
+                closeMobileMenu();
+                router('inventory');
+              "
+              class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring"
+              data-target="inventory"
+            >
+              Inventory
+            </button>
+            <button
+              type="button"
+              onclick="
+                closeMobileMenu();
+                router('wishlist');
+              "
+              class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring"
+              data-target="wishlist"
+            >
+              <span id="nav-wishlist-label">Wishlist</span>
+            </button>
+            <button
+              type="button"
+              onclick="
+                closeMobileMenu();
+                router('reservations');
+              "
+              class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring"
+              data-target="reservations"
+            >
+              My Orders
+            </button>
+            <button
+              type="button"
+              onclick="
+                closeMobileMenu();
+                router('logs');
+              "
+              class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white data-[active=true]:bg-white dark:data-[active=true]:bg-slate-600 data-[active=true]:shadow-sm data-[active=true]:text-indigo-600 focus-ring"
+              data-target="logs"
+            >
+              Activity Log
+            </button>
+          </div>
+          <div
+            id="nav-admin-links"
+            class="hidden gap-1 bg-gray-900 p-1 rounded-lg"
+          >
+            <button
+              type="button"
+              onclick="
+                closeMobileMenu();
+                router('admin');
+              "
+              class="nav-btn px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-400 hover:text-white data-[active=true]:bg-gray-800 data-[active=true]:text-white data-[active=true]:shadow-sm focus-ring"
+              data-target="admin"
+            >
+              Admin Dashboard
+            </button>
+          </div>
+          <button
+            id="dark-mode-toggle"
+            type="button"
+            class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 focus-ring"
+            aria-label="Toggle dark mode"
+          >
+            <span id="dark-mode-icon-light" class="hidden dark:block"
+              ><svg
+                class="w-5 h-5 text-amber-400"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+                /></svg
+            ></span>
+            <span id="dark-mode-icon-dark" class="block dark:hidden"
+              ><svg
+                class="w-5 h-5 text-gray-500"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"
+                /></svg
+            ></span>
+          </button>
+          <div
+            class="flex items-center gap-3 border-l border-gray-200 dark:border-slate-600 pl-4 md:pl-6"
+          >
+            <div class="text-right hidden sm:block">
+              <p
+                id="user-email"
+                class="text-xs font-semibold text-gray-900 dark:text-white"
+              >
+                User
+              </p>
+              <p
+                id="user-role"
+                class="text-[10px] text-gray-500 dark:text-slate-400 uppercase tracking-wider"
+              >
+                Member
+              </p>
             </div>
+            <button
+              type="button"
+              onclick="logout()"
+              class="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 rounded-lg transition-colors focus-ring"
+              aria-label="Log out"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </nav>
 
-            <!-- Wishlist -->
-            <div id="page-wishlist" class="page-view hidden space-y-6">
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Your Wishlist</h2>
-                <div id="wishlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-                <div id="empty-wishlist" class="hidden text-center py-16">
-                    <svg class="w-16 h-16 mx-auto text-gray-300 dark:text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                    <p class="text-gray-500 dark:text-slate-400 text-lg font-medium">Your wishlist is empty</p>
-                    <p class="text-gray-400 dark:text-slate-500 text-sm mt-1">Save items you love for later.</p>
-                    <button type="button" onclick="router('inventory')" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors focus-ring">Browse inventory</button>
-                </div>
+      <!-- Mobile menu overlay -->
+      <div
+        id="mobile-menu-overlay"
+        class="fixed inset-0 z-30 bg-black/50 opacity-0 pointer-events-none transition-opacity md:hidden"
+        aria-hidden="true"
+      ></div>
+      <div
+        id="mobile-menu"
+        class="fixed top-0 left-0 z-40 w-64 h-full bg-white dark:bg-slate-800 shadow-xl transform -translate-x-full transition-transform duration-200 md:hidden"
+      >
+        <div class="pt-20 px-4 space-y-1" id="mobile-menu-links"></div>
+      </div>
+
+      <!-- Content -->
+      <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+        <!-- Inventory -->
+        <div id="page-inventory" class="page-view hidden space-y-6">
+          <div
+            class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4"
+          >
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+                Premium Stock
+              </h2>
+              <p class="text-gray-500 dark:text-slate-400">
+                Real-time availability for high-demand items.
+              </p>
             </div>
-
-            <!-- Reservations -->
-            <div id="page-reservations" class="page-view hidden space-y-6">
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">My Orders & Reservations</h2>
-                <div class="table-desktop bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-gray-50 dark:bg-slate-700/50 text-gray-500 dark:text-slate-400 border-b dark:border-slate-600">
-                            <tr>
-                                <th class="px-6 py-3 font-medium">Order ID</th>
-                                <th class="px-6 py-3 font-medium">Item</th>
-                                <th class="px-6 py-3 font-medium">Qty</th>
-                                <th class="px-6 py-3 font-medium">Status</th>
-                                <th class="px-6 py-3 font-medium">Time</th>
-                            </tr>
-                        </thead>
-                        <tbody id="reservations-body" class="divide-y divide-gray-100 dark:divide-slate-600"></tbody>
-                    </table>
-                </div>
-                <div id="reservations-cards" class="table-mobile space-y-4"></div>
-                <div id="empty-reservations" class="hidden text-center py-16">
-                    <svg class="w-16 h-16 mx-auto text-gray-300 dark:text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                    <p class="text-gray-500 dark:text-slate-400 text-lg font-medium">No reservations yet</p>
-                    <p class="text-gray-400 dark:text-slate-500 text-sm mt-1">Reserve items from the inventory to see them here.</p>
-                    <button type="button" onclick="router('inventory')" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors focus-ring">Browse inventory</button>
-                </div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="flex-1 min-w-[140px] relative">
+                <input
+                  type="search"
+                  id="inventory-search"
+                  placeholder="Search products..."
+                  aria-label="Search inventory"
+                  class="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 outline-none focus-ring"
+                />
+                <svg
+                  class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+              <label
+                class="flex items-center gap-2 cursor-pointer text-sm text-gray-600 dark:text-slate-400"
+              >
+                <input
+                  type="checkbox"
+                  id="filter-in-stock"
+                  class="rounded border-gray-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500 focus-ring"
+                />
+                <span>In stock only</span>
+              </label>
+              <span
+                class="text-sm text-indigo-600 dark:text-indigo-400 animate-pulse"
+                >● Live</span
+              >
             </div>
+          </div>
+          <div
+            id="inventory-grid"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            <!-- Cards or skeletons -->
+          </div>
+          <div
+            id="inventory-loading"
+            class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            <!-- Skeleton cards injected by JS -->
+          </div>
+          <div id="inventory-empty-search" class="hidden text-center py-12">
+            <p class="text-gray-500 dark:text-slate-400">
+              No products match your search.
+            </p>
+            <button
+              type="button"
+              onclick="
+                document.getElementById('inventory-search').value = '';
+                document.getElementById('filter-in-stock').checked = false;
+                renderInventory();
+              "
+              class="mt-2 text-indigo-600 dark:text-indigo-400 font-medium focus-ring"
+            >
+              Clear filters
+            </button>
+          </div>
+        </div>
 
-            <!-- Logs -->
-            <div id="page-logs" class="page-view hidden space-y-6">
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Activity Log</h2>
-                <div class="table-desktop bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-gray-50 dark:bg-slate-700/50 text-gray-500 dark:text-slate-400 border-b dark:border-slate-600">
-                            <tr>
-                                <th class="px-6 py-3 font-medium">Time</th>
-                                <th class="px-6 py-3 font-medium">Action</th>
-                                <th class="px-6 py-3 font-medium">Item</th>
-                                <th class="px-6 py-3 font-medium">Status/Meta</th>
-                            </tr>
-                        </thead>
-                        <tbody id="logs-body" class="divide-y divide-gray-100 dark:divide-slate-600"></tbody>
-                    </table>
-                </div>
-                <div id="logs-cards" class="table-mobile space-y-4"></div>
+        <!-- Wishlist -->
+        <div id="page-wishlist" class="page-view hidden space-y-6">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+            Your Wishlist
+          </h2>
+          <div
+            id="wishlist-grid"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          ></div>
+          <div id="empty-wishlist" class="hidden text-center py-16">
+            <svg
+              class="w-16 h-16 mx-auto text-gray-300 dark:text-slate-600 mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+              />
+            </svg>
+            <p class="text-gray-500 dark:text-slate-400 text-lg font-medium">
+              Your wishlist is empty
+            </p>
+            <p class="text-gray-400 dark:text-slate-500 text-sm mt-1">
+              Save items you love for later.
+            </p>
+            <button
+              type="button"
+              onclick="router('inventory')"
+              class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors focus-ring"
+            >
+              Browse inventory
+            </button>
+          </div>
+        </div>
+
+        <!-- Reservations -->
+        <div id="page-reservations" class="page-view hidden space-y-6">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+            My Orders & Reservations
+          </h2>
+          <div
+            class="table-desktop bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden"
+          >
+            <table class="w-full text-left text-sm">
+              <thead
+                class="bg-gray-50 dark:bg-slate-700/50 text-gray-500 dark:text-slate-400 border-b dark:border-slate-600"
+              >
+                <tr>
+                  <th class="px-6 py-3 font-medium">Order ID</th>
+                  <th class="px-6 py-3 font-medium">Item</th>
+                  <th class="px-6 py-3 font-medium">Qty</th>
+                  <th class="px-6 py-3 font-medium">Status</th>
+                  <th class="px-6 py-3 font-medium">Time</th>
+                </tr>
+              </thead>
+              <tbody
+                id="reservations-body"
+                class="divide-y divide-gray-100 dark:divide-slate-600"
+              ></tbody>
+            </table>
+          </div>
+          <div id="reservations-cards" class="table-mobile space-y-4"></div>
+          <div id="empty-reservations" class="hidden text-center py-16">
+            <svg
+              class="w-16 h-16 mx-auto text-gray-300 dark:text-slate-600 mb-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+              />
+            </svg>
+            <p class="text-gray-500 dark:text-slate-400 text-lg font-medium">
+              No reservations yet
+            </p>
+            <p class="text-gray-400 dark:text-slate-500 text-sm mt-1">
+              Reserve items from the inventory to see them here.
+            </p>
+            <button
+              type="button"
+              onclick="router('inventory')"
+              class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors focus-ring"
+            >
+              Browse inventory
+            </button>
+          </div>
+        </div>
+
+        <!-- Logs -->
+        <div id="page-logs" class="page-view hidden space-y-6">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+            Activity Log
+          </h2>
+          <div
+            class="table-desktop bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden"
+          >
+            <table class="w-full text-left text-sm">
+              <thead
+                class="bg-gray-50 dark:bg-slate-700/50 text-gray-500 dark:text-slate-400 border-b dark:border-slate-600"
+              >
+                <tr>
+                  <th class="px-6 py-3 font-medium">Time</th>
+                  <th class="px-6 py-3 font-medium">Action</th>
+                  <th class="px-6 py-3 font-medium">Item</th>
+                  <th class="px-6 py-3 font-medium">Status/Meta</th>
+                </tr>
+              </thead>
+              <tbody
+                id="logs-body"
+                class="divide-y divide-gray-100 dark:divide-slate-600"
+              ></tbody>
+            </table>
+          </div>
+          <div id="logs-cards" class="table-mobile space-y-4"></div>
+        </div>
+
+        <!-- Admin -->
+        <div id="page-admin" class="page-view hidden space-y-8">
+          <div
+            class="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700"
+          >
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+                Admin Dashboard
+              </h2>
+              <p class="text-gray-500 dark:text-slate-400 text-sm">
+                Manage inventory and monitor system activity.
+              </p>
             </div>
-
-            <!-- Admin -->
-            <div id="page-admin" class="page-view hidden space-y-8">
-                <div class="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700">
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h2>
-                        <p class="text-gray-500 dark:text-slate-400 text-sm">Manage inventory and monitor system activity.</p>
-                    </div>
-                </div>
-                <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700">
-                    <h3 class="font-bold text-lg text-gray-900 dark:text-white mb-4">Create New Product</h3>
-                    <form id="create-product-form" class="flex flex-col sm:flex-row gap-4 sm:items-end">
-                        <div class="flex-1">
-                            <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Product Name</label>
-                            <input type="text" id="new-prod-name" placeholder="Run Star Hike" required class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring">
-                        </div>
-                        <div class="w-full sm:w-32">
-                            <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">SKU</label>
-                            <input type="text" id="new-prod-sku" placeholder="CNV-001" required class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring">
-                        </div>
-                        <div class="w-full sm:w-24">
-                            <label class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1">Total Qty</label>
-                            <input type="number" id="new-prod-qty" min="0" value="10" required class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring">
-                        </div>
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors focus-ring">Create</button>
-                    </form>
-                </div>
-                <div>
-                    <h3 class="font-bold text-lg text-gray-900 dark:text-white mb-4">Inventory Management</h3>
-                    <div id="admin-inventory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                </div>
-                <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <h3 class="font-bold text-lg text-gray-900 dark:text-white">System Audit Log</h3>
-                        <button type="button" id="admin-log-copy" class="text-xs bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-slate-300 px-3 py-1.5 rounded-lg transition-colors focus-ring" aria-label="Copy log to clipboard">Copy log</button>
-                    </div>
-                    <div id="admin-log-container" class="bg-gray-900 dark:bg-black text-gray-300 rounded-xl p-4 overflow-y-auto font-mono text-xs shadow-inner border border-gray-800">
-                        <div id="admin-logs" class="space-y-1"></div>
-                    </div>
-                </div>
+          </div>
+          <div
+            class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700"
+          >
+            <h3 class="font-bold text-lg text-gray-900 dark:text-white mb-4">
+              Create New Product
+            </h3>
+            <form
+              id="create-product-form"
+              class="flex flex-col sm:flex-row gap-4 sm:items-end"
+            >
+              <div class="flex-1">
+                <label
+                  class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1"
+                  >Product Name</label
+                >
+                <input
+                  type="text"
+                  id="new-prod-name"
+                  placeholder="Run Star Hike"
+                  required
+                  class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring"
+                />
+              </div>
+              <div class="w-full sm:w-32">
+                <label
+                  class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1"
+                  >SKU</label
+                >
+                <input
+                  type="text"
+                  id="new-prod-sku"
+                  placeholder="CNV-001"
+                  required
+                  class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring"
+                />
+              </div>
+              <div class="w-full sm:w-24">
+                <label
+                  class="block text-xs font-medium text-gray-700 dark:text-slate-300 mb-1"
+                  >Total Qty</label
+                >
+                <input
+                  type="number"
+                  id="new-prod-qty"
+                  min="0"
+                  value="10"
+                  required
+                  class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500 focus-ring"
+                />
+              </div>
+              <button
+                type="submit"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors focus-ring"
+              >
+                Create
+              </button>
+            </form>
+          </div>
+          <div>
+            <h3 class="font-bold text-lg text-gray-900 dark:text-white mb-4">
+              Inventory Management
+            </h3>
+            <div
+              id="admin-inventory-grid"
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            ></div>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="font-bold text-lg text-gray-900 dark:text-white">
+                System Audit Log
+              </h3>
+              <button
+                type="button"
+                id="admin-log-copy"
+                class="text-xs bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-slate-300 px-3 py-1.5 rounded-lg transition-colors focus-ring"
+                aria-label="Copy log to clipboard"
+              >
+                Copy log
+              </button>
             </div>
-
-        </main>
+            <div
+              id="admin-log-container"
+              class="bg-gray-900 dark:bg-black text-gray-300 rounded-xl p-4 overflow-y-auto font-mono text-xs shadow-inner border border-gray-800"
+            >
+              <div id="admin-logs" class="space-y-1"></div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
 
     <!-- Card template -->
     <template id="card-template">
-        <div class="inventory-card bg-white dark:bg-slate-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 card-hover group relative focus-ring">
-            <div class="reservation-processing-overlay hidden absolute inset-0 bg-white/80 dark:bg-slate-800/90 rounded-xl flex flex-col items-center justify-center z-10">
-                <div class="animate-spin w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full mb-2"></div>
-                <span class="text-sm font-medium text-gray-700 dark:text-slate-300">Processing…</span>
-                <span class="text-xs text-gray-500 dark:text-slate-400 countdown-text">Completing in 5s</span>
-            </div>
-            <div class="flex justify-between items-start mb-2">
-                <div class="flex-1 pr-8">
-                    <h3 class="font-bold text-lg text-gray-900 dark:text-white item-name leading-tight">Product Name</h3>
-                    <div class="flex items-center gap-1 mt-1">
-                        <div class="flex text-yellow-400 text-xs item-stars">★★★★☆</div>
-                        <span class="text-[10px] text-gray-400 dark:text-slate-500 font-medium item-rating-count">(12)</span>
-                    </div>
-                    <p class="text-xs text-gray-500 dark:text-slate-500 font-mono item-sku mt-1 hidden">SKU-123</p>
-                </div>
-                <div class="flex flex-col items-end gap-2">
-                    <span class="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold px-2 py-1 rounded-full item-status whitespace-nowrap">In Stock</span>
-                    <button type="button" class="wishlist-btn text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors p-1 focus-ring rounded" aria-label="Add to wishlist">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                    </button>
-                </div>
-            </div>
-            <div class="flex justify-between items-center text-sm text-gray-600 dark:text-slate-400 mb-4 mt-4 bg-gray-50 dark:bg-slate-700/50 p-3 rounded-lg">
-                <div class="flex flex-col">
-                    <span class="text-[10px] uppercase text-gray-400 dark:text-slate-500 font-bold">Unreserved</span>
-                    <span class="font-bold text-xl item-available text-gray-900 dark:text-white">10</span>
-                </div>
-                <div class="flex flex-col text-right">
-                    <span class="text-[10px] uppercase text-gray-400 dark:text-slate-500 font-bold">Total</span>
-                    <span class="font-medium item-total">20</span>
-                </div>
-            </div>
-            <div class="flex gap-2">
-                <input type="number" min="1" value="1" class="item-qty w-16 border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-2 text-center text-sm font-semibold outline-none focus:border-indigo-500 focus-ring transition-colors" aria-label="Quantity">
-                <button type="button" class="item-btn flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed focus-ring">
-                    Reserve Now
-                </button>
-            </div>
+      <div
+        class="inventory-card bg-white dark:bg-slate-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-slate-700 card-hover group relative focus-ring"
+      >
+        <div
+          class="reservation-processing-overlay hidden absolute inset-0 bg-white/80 dark:bg-slate-800/90 rounded-xl flex flex-col items-center justify-center z-10"
+        >
+          <div
+            class="animate-spin w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full mb-2"
+          ></div>
+          <span class="text-sm font-medium text-gray-700 dark:text-slate-300"
+            >Processing…</span
+          >
+          <span class="text-xs text-gray-500 dark:text-slate-400 countdown-text"
+            >Completing in 5s</span
+          >
         </div>
+        <div class="flex justify-between items-start mb-2">
+          <div class="flex-1 pr-8">
+            <h3
+              class="font-bold text-lg text-gray-900 dark:text-white item-name leading-tight"
+            >
+              Product Name
+            </h3>
+            <div class="flex items-center gap-1 mt-1">
+              <div class="flex text-yellow-400 text-xs item-stars">★★★★☆</div>
+              <span
+                class="text-[10px] text-gray-400 dark:text-slate-500 font-medium item-rating-count"
+                >(12)</span
+              >
+            </div>
+            <p
+              class="text-xs text-gray-500 dark:text-slate-500 font-mono item-sku mt-1 hidden"
+            >
+              SKU-123
+            </p>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <span
+              class="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold px-2 py-1 rounded-full item-status whitespace-nowrap"
+              >In Stock</span
+            >
+            <button
+              type="button"
+              class="wishlist-btn text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors p-1 focus-ring rounded"
+              aria-label="Add to wishlist"
+            >
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div
+          class="flex justify-between items-center text-sm text-gray-600 dark:text-slate-400 mb-4 mt-4 bg-gray-50 dark:bg-slate-700/50 p-3 rounded-lg"
+        >
+          <div class="flex flex-col w-full text-center">
+            <span
+              class="text-[10px] uppercase text-gray-400 dark:text-slate-500 font-bold"
+              >Available Stock</span
+            >
+            <span
+              class="font-bold text-xl item-available text-gray-900 dark:text-white"
+              >10</span
+            >
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input
+            type="number"
+            min="1"
+            value="1"
+            class="item-qty w-16 border dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg px-2 text-center text-sm font-semibold outline-none focus:border-indigo-500 focus-ring transition-colors"
+            aria-label="Quantity"
+          />
+          <button
+            type="button"
+            class="item-btn flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed focus-ring"
+          >
+            Reserve Now
+          </button>
+        </div>
+      </div>
     </template>
 
     <script src="app.js"></script>
-</body>
-
+  </body>
 </html>

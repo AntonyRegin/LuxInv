@@ -442,11 +442,9 @@ function renderInventory() {
 function updateExistingCard(card, item) {
     const available = item.totalQuantity - item.reservedQuantity;
     const availEl = card.querySelector('.item-available');
-    const totalEl = card.querySelector('.item-total');
+    if (availEl) { availEl.textContent = available; availEl.className = `font-bold text-xl item-available ${available < 5 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`; }
     const statusEl = card.querySelector('.item-status');
     const btn = card.querySelector('.item-btn');
-    if (availEl) { availEl.textContent = available; availEl.className = `font-bold text-xl item-available ${available < 5 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`; }
-    if (totalEl) totalEl.textContent = item.totalQuantity;
     const starsEl = card.querySelector('.item-stars');
     const countEl = card.querySelector('.item-rating-count');
     if (starsEl) starsEl.innerHTML = getStarHTML(item.averageRating || 0);
@@ -511,7 +509,7 @@ function createCard(item) {
     const availEl = clone.querySelector('.item-available');
     availEl.textContent = available;
     availEl.classList.add(available < 5 ? 'text-red-500' : 'text-emerald-600', 'dark:text-emerald-400');
-    clone.querySelector('.item-total').textContent = item.totalQuantity;
+    // clone.querySelector('.item-total').textContent = item.totalQuantity; // Removed per user request
     const status = clone.querySelector('.item-status');
     if (available <= 0) { status.textContent = 'Out of Stock'; status.className = 'bg-gray-100 dark:bg-slate-600 text-gray-400 dark:text-slate-400 text-xs font-bold px-2 py-1 rounded-full item-status'; }
     else if (available < 5) { status.textContent = 'Low Stock'; status.className = 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 text-xs font-bold px-2 py-1 rounded-full item-status'; }
@@ -592,33 +590,35 @@ async function reserveItem(inventoryId, quantity) {
         const res = await apiFetch('/api/reservations/hold', { method: 'POST', body: JSON.stringify({ inventoryId, quantity }) });
         if (!res.ok) { const err = await res.json(); throw new Error(err.error || 'Reservation failed'); }
         const reservation = await res.json();
+        // Add to local processing set to show spinner
         state.reservationProcessing.add(cardId);
+        
         const card = document.getElementById(cardId);
         if (card) {
             const overlay = card.querySelector('.reservation-processing-overlay');
             const countdownEl = card.querySelector('.countdown-text');
             if (overlay) overlay.classList.remove('hidden');
-            let secs = 5;
-            const tick = () => {
-                if (countdownEl) countdownEl.textContent = secs > 0 ? `Completing in ${secs}s` : 'Completing…';
-                if (secs <= 0) return;
-                secs--;
-                setTimeout(tick, 1000);
-            };
-            tick();
+            if (countdownEl) countdownEl.textContent = 'Processing transaction…';
         }
-        showToast('Stock held! Processing payment…', 'success');
+        showToast('Stock held! Waiting for completion…', 'success');
+        
+        // Refresh data immediately to show reduced stock
         loadData();
-        setTimeout(async () => {
-            await completeReservation(reservation.id);
-            state.reservationProcessing.delete(cardId);
-            const c = document.getElementById(cardId);
-            if (c) {
-                const ov = c.querySelector('.reservation-processing-overlay');
-                if (ov) ov.classList.add('hidden');
-            }
-            loadData();
-        }, 5000);
+        
+        // Polling will handle the completion status update
+        // We can add a check in loadData (implied) or just let the overlay stay until state changes
+        // For better UX, we'll rely on loadData to eventually clear it if we tracked reservation IDs
+        // But simply, we can just let it sit for a few seconds or until next poll clears it if we implement that logic
+        // For now, let's keep the spinner for a few seconds then clear it to simulate "refreshing"
+        setTimeout(() => {
+             state.reservationProcessing.delete(cardId);
+             const c = document.getElementById(cardId);
+             if (c) {
+                 const ov = c.querySelector('.reservation-processing-overlay');
+                 if (ov) ov.classList.add('hidden');
+             }
+             loadData();
+        }, 6000); // Wait slightly longer than cron (5s) to ensure we catch the update
     } catch (e) {
         showToast(e.message, 'error');
     }
